@@ -1,0 +1,515 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOREST SIGNAL | Adventure</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ background:#071510;color:#fff;
+ font-family:'Rajdhani',sans-serif;
+ overflow:hidden;
+}
+#game{
+ width:100vw;height:100dvh;
+ display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse,#173c2c,#071510);
+}
+#frame{
+ position:relative;width:min(100vw,1200px);
+ height:min(100dvh,720px);
+ background:#102a20;overflow:hidden;
+ box-shadow:0 0 70px #00ff9d20;
+}
+canvas{width:100%;height:100%;display:block}
+#hud{
+ position:absolute;inset:0 0 auto 0;
+ display:flex;justify-content:space-between;
+ align-items:flex-start;padding:18px 22px;
+ pointer-events:none;
+}
+.panel{
+ background:#061610c9;border:1px solid #a4f6c044;
+ padding:10px 15px;border-radius:10px;
+ backdrop-filter:blur(10px);
+}
+.logo{
+ font-family:Orbitron,sans-serif;
+ font-weight:800;font-size:18px;
+ letter-spacing:3px;color:#b6ffcf;
+}
+.logo span{color:#4effa0}
+.small{font-size:12px;color:#a9c9b5;letter-spacing:2px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.stat{min-width:85px}
+.stat strong{display:block;font-size:20px;color:#aaffce}
+.bar{height:5px;background:#264535;border-radius:10px;margin-top:5px;overflow:hidden}
+.bar div{height:100%;background:#58ffad;transition:width .2s}
+#message{
+ position:absolute;top:100px;left:50%;transform:translateX(-50%);
+ background:#061610d9;border:1px solid #8dffbd66;
+ padding:10px 22px;border-radius:30px;
+ color:#d7ffe5;font-size:17px;letter-spacing:1px;
+ text-align:center;pointer-events:none;
+}
+#overlay{
+ position:absolute;inset:0;display:flex;
+ justify-content:center;align-items:center;
+ background:linear-gradient(130deg,#03150ee8,#09291bd9);
+ z-index:5;padding:20px;
+}
+.modal{
+ max-width:590px;width:100%;text-align:center;
+ padding:35px 25px;background:#0b251bdc;
+ border:1px solid #75e9a455;border-radius:20px;
+ box-shadow:0 0 80px #30ff9c15;
+}
+.modal h1{
+ font-family:Orbitron,sans-serif;
+ font-size:clamp(30px,6vw,54px);
+ color:#c3ffda;letter-spacing:4px;
+ text-shadow:0 0 30px #42ffa2;
+}
+.modal h2{font-family:Orbitron;color:#9dffbd;font-size:25px}
+.modal p{color:#c4dccc;font-size:18px;line-height:1.6;margin:18px 0}
+.btn{
+ border:1px solid #8effb6;background:linear-gradient(120deg,#1b8050,#23c878);
+ color:white;padding:13px 30px;border-radius:8px;
+ font-family:Orbitron,sans-serif;font-size:13px;
+ cursor:pointer;letter-spacing:2px;margin:6px;
+ transition:.2s;
+}
+.btn:hover{transform:scale(1.06);box-shadow:0 0 25px #54ff9b66}
+.secondary{background:#142e24;border-color:#547d66}
+#mobile{
+ position:absolute;bottom:20px;left:20px;right:20px;
+ display:none;justify-content:space-between;align-items:end;
+ pointer-events:none;
+}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:5px}
+.control{
+ width:48px;height:48px;border-radius:12px;
+ background:#0b211bbd;border:1px solid #a2ffbd77;
+ color:white;font-size:21px;pointer-events:auto;
+ touch-action:none;
+}
+.actions{display:flex;flex-direction:column;gap:9px}
+#hint{
+ position:absolute;bottom:15px;left:50%;transform:translateX(-50%);
+ color:#c0e5cc;font-size:14px;letter-spacing:1px;
+ background:#071810a9;padding:7px 14px;border-radius:20px;
+ pointer-events:none;white-space:nowrap;
+}
+#toast{
+ position:absolute;top:155px;left:50%;transform:translateX(-50%);
+ font-family:Orbitron,sans-serif;color:#aaffce;
+ font-size:13px;letter-spacing:2px;
+ text-shadow:0 0 15px #52ffa0;
+ pointer-events:none;opacity:0;transition:opacity .3s;
+}
+@media(max-width:700px){
+ #hud{padding:10px;gap:6px}
+ .logo{font-size:12px;letter-spacing:1px}
+ .small{font-size:9px}
+ .panel{padding:7px 9px}
+ .stat{min-width:57px}
+ .stat strong{font-size:15px}
+ #mobile{display:flex}
+ #hint{bottom:145px;font-size:11px}
+ #message{top:95px;font-size:13px;width:90%}
+}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="frame">
+<canvas id="c" width="1200" height="720"></canvas>
+
+<div id="hud">
+ <div class="panel">
+  <div class="logo">FOREST <span>SIGNAL</span></div>
+  <div class="small" id="levelName">LEVEL 01 / THE AWAKENING</div>
+ </div>
+ <div class="stats">
+  <div class="panel stat"><div class="small">SIGNALS</div><strong id="signals">0/3</strong></div>
+  <div class="panel stat"><div class="small">ENERGY</div><strong id="energyText">100%</strong><div class="bar"><div id="energyBar" style="width:100%"></div></div></div>
+  <div class="panel stat"><div class="small">TIME</div><strong id="time">00:00</strong></div>
+  <div class="panel stat"><div class="small">SCORE</div><strong id="score">0000</strong></div>
+ </div>
+</div>
+
+<div id="message">FOLLOW THE GLOWING SIGNAL</div>
+<div id="toast"></div>
+<div id="hint">WASD / ARROW KEYS · FOLLOW THE LIGHT</div>
+
+<div id="mobile">
+ <div class="pad">
+  <div></div><button class="control" data-key="ArrowUp">↑</button><div></div>
+  <button class="control" data-key="ArrowLeft">←</button>
+  <button class="control" data-key="ArrowDown">↓</button>
+  <button class="control" data-key="ArrowRight">→</button>
+ </div>
+ <div class="actions">
+  <button class="control" id="interact">✦</button>
+ </div>
+</div>
+
+<div id="overlay">
+ <div class="modal" id="modal">
+  <div class="small">A MYSTERIOUS ADVENTURE BEGINS</div>
+  <h1>FOREST<br>SIGNAL</h1>
+  <p>A strange signal has awakened deep inside the forest. Follow its mysterious light, discover hidden energy and unlock the secrets of the changing wilderness.</p>
+  <div class="small">EXPLORE · FOLLOW · SURVIVE</div>
+  <br>
+  <button class="btn" id="start">ENTER THE FOREST</button>
+  <p style="font-size:13px">WASD / ARROWS TO MOVE<br>SPACE TO INTERACT WITH SWITCHES</p>
+ </div>
+</div>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const W=1200,H=720;
+
+const $=id=>document.getElementById(id);
+let state='menu',level=1,score=0,energy=100;
+let elapsed=0,last=0,signals=0;
+let player={x:130,y:360,r:15,speed:230,dir:0};
+let keys={};
+let particles=[],trees=[],fireflies=[],switches=[];
+let target=null,beacon=null;
+let shake=0,toastTimer=0;
+let worldTime=0;
+
+const levels=[
+ {name:'THE AWAKENING',count:3,time:100,energy:100,
+  message:'FOLLOW THE GLOWING SIGNAL'},
+ {name:'THE FORGOTTEN GROVE',count:4,time:115,energy:65,
+  message:'ACTIVATE SWITCHES AND FIND THE SIGNAL'}
+];
+
+function rand(a,b){return Math.random()*(b-a)+a}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+function newParticle(x,y,color){
+ particles.push({x,y,vx:rand(-35,35),vy:rand(-55,25),
+ life:rand(.5,1.3),max:1.3,size:rand(2,5),color});
+}
+function burst(x,y,color,n=20){
+ for(let i=0;i<n;i++){
+  let a=Math.random()*Math.PI*2,s=rand(30,160);
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+  life:rand(.5,1.4),max:1.4,size:rand(2,5),color});
+ }
+}
+function showToast(s){
+ $('toast').textContent=s;
+ $('toast').style.opacity=1;
+ toastTimer=2;
+}
+function makeWorld(){
+ trees=[];fireflies=[];particles=[];switches=[];
+ for(let i=0;i<75;i++){
+  let x=rand(0,W),y=rand(0,H);
+  if(Math.hypot(x-130,y-360)<110)continue;
+  trees.push({x,y,size:rand(.7,1.65),dark:rand(0,1)});
+ }
+ for(let i=0;i<55;i++){
+  fireflies.push({x:rand(0,W),y:rand(0,H),
+  phase:rand(0,7),speed:rand(.5,2),size:rand(1,3)});
+ }
+ if(level===2){
+  switches=[
+   {x:330,y:180,on:false},
+   {x:600,y:550,on:false},
+   {x:850,y:200,on:false}
+  ];
+ }
+}
+function spawnTarget(){
+ let x,y;
+ do{
+  x=rand(180,W-130);y=rand(120,H-120);
+ }while(distance({x,y},player)<230);
+ target={x,y,phase:0};
+}
+function resetGame(l){
+ level=l;signals=0;score=0;energy=levels[l-1].energy;
+ elapsed=0;player={x:130,y:360,r:15,speed:230,dir:0};
+ beacon={x:1070,y:360};
+ makeWorld();spawnTarget();
+ state='playing';last=performance.now();
+ $('overlay').style.display='none';
+ $('levelName').textContent='LEVEL 0'+level+' / '+levels[level-1].name;
+ $('message').textContent=levels[level-1].message;
+ updateHUD();
+}
+function updateHUD(){
+ $('signals').textContent=signals+'/'+levels[level-1].count;
+ $('energyText').textContent=Math.ceil(energy)+'%';
+ $('energyBar').style.width=energy+'%';
+ $('time').textContent='00:'+String(Math.max(0,Math.ceil(levels[level-1].time-elapsed))).padStart(2,'0');
+ $('score').textContent=String(score).padStart(4,'0');
+}
+function finish(win){
+ state=win?'won':'lost';
+ $('overlay').style.display='flex';
+ $('modal').innerHTML=win?
+ `<div class="small">MISSION COMPLETE</div>
+ <h2>FOREST RESTORED</h2>
+ <p>You followed the mysterious signals and uncovered the secrets of the forest.</p>
+ <h2 style="font-size:35px">${score} POINTS</h2>
+ <button class="btn" id="again">${level===1?'UNLOCK LEVEL 02':'PLAY AGAIN'}</button>`:
+ `<div class="small">SIGNAL LOST</div><h2>THE FOREST IS SILENT</h2>
+ <p>Your energy or time ran out. The mysterious signal is waiting for you.</p>
+ <button class="btn" id="again">TRY AGAIN</button>`;
+ $('again').onclick=()=>resetGame(win&&level===1?2:level);
+}
+$('start').onclick=()=>resetGame(1);
+
+function update(dt){
+ if(state!=='playing')return;
+ worldTime+=dt;elapsed+=dt;
+ let dx=0,dy=0;
+ if(keys.ArrowLeft||keys.a||keys.A)dx--;
+ if(keys.ArrowRight||keys.d||keys.D)dx++;
+ if(keys.ArrowUp||keys.w||keys.W)dy--;
+ if(keys.ArrowDown||keys.s||keys.S)dy++;
+ let len=Math.hypot(dx,dy)||1;
+ if(dx||dy){
+  player.x+=dx/len*player.speed*dt;
+  player.y+=dy/len*player.speed*dt;
+  player.dir=Math.atan2(dy,dx);
+  if(Math.random()<.4)newParticle(player.x,player.y,'#8dffb8');
+ }
+ player.x=clamp(player.x,25,W-25);
+ player.y=clamp(player.y,85,H-25);
+
+ if(level===2){
+  energy-=dt*1.7;
+  switches.forEach(s=>{
+   if(s.on&&distance(player,s)<75)energy=Math.min(100,energy+dt*9);
+  });
+ }else{
+  energy-=dt*.32;
+ }
+ energy=clamp(energy,0,100);
+
+ if(target){
+  target.phase+=dt;
+  if(distance(player,target)<36){
+   signals++;score+=250;
+   burst(target.x,target.y,'#9affca',35);
+   showToast('SIGNAL ACQUIRED +250');
+   if(signals<levels[level-1].count)spawnTarget();
+   else target=null;
+  }
+ }
+ if(level===2){
+  switches.forEach(s=>{
+   if(!s.on&&distance(player,s)<30){
+    $('message').textContent='PRESS SPACE TO ACTIVATE SWITCH';
+   }
+  });
+ }
+ if(signals>=levels[level-1].count&&distance(player,beacon)<55){
+  score+=Math.max(0,Math.ceil((levels[level-1].time-elapsed)*5));
+  finish(true);return;
+ }
+ if(energy<=0||elapsed>=levels[level-1].time){
+  finish(false);return;
+ }
+ particles.forEach(p=>{
+  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.vy+=12*dt;p.life-=dt;
+ });
+ particles=particles.filter(p=>p.life>0);
+ fireflies.forEach(f=>{
+  f.phase+=dt*f.speed;
+  f.x+=Math.sin(f.phase)*.3;
+  f.y+=Math.cos(f.phase*.8)*.3;
+ });
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0}
+ updateHUD();
+}
+function interact(){
+ if(state!=='playing'||level!==2)return;
+ let s=switches.find(s=>!s.on&&distance(player,s)<45);
+ if(s){
+  s.on=true;score+=100;
+  energy=Math.min(100,energy+20);
+  burst(s.x,s.y,'#ffe99a',30);
+  showToast('FOREST SWITCH ACTIVATED +100');
+  $('message').textContent='FOLLOW THE SIGNAL';
+ }
+}
+window.addEventListener('keydown',e=>{
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+ keys[e.key]=true;
+ if(e.key===' '){interact()}
+});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const k=b.dataset.key;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>
+ b.addEventListener(ev,()=>keys[k]=false));
+});
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+
+function background(){
+ let g=ctx.createLinearGradient(0,0,W,H);
+ g.addColorStop(0,'#153d2b');g.addColorStop(.5,'#102c22');g.addColorStop(1,'#061b16');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // Atmospheric ground texture
+ for(let i=0;i<100;i++){
+  let x=(i*173)%W,y=(i*97)%H;
+  ctx.fillStyle='rgba(130,190,120,.035)';
+  ctx.beginPath();ctx.ellipse(x,y,rand(10,35),rand(4,12),0,0,7);ctx.fill();
+ }
+ // Winding forest path
+ ctx.beginPath();
+ ctx.moveTo(-50,380);
+ ctx.bezierCurveTo(280,270,400,510,650,400);
+ ctx.bezierCurveTo(850,300,930,470,1250,330);
+ ctx.lineWidth=115;ctx.strokeStyle='#526342';ctx.stroke();
+ ctx.lineWidth=95;ctx.strokeStyle='#354d35';ctx.stroke();
+ ctx.lineWidth=2;ctx.setLineDash([8,18]);
+ ctx.strokeStyle='#9eaf7180';ctx.stroke();ctx.setLineDash([]);
+}
+function drawTree(t){
+ ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.size,t.size);
+ ctx.fillStyle='#101d16';
+ ctx.fillRect(-7,-8,14,53);
+ for(let i=0;i<4;i++){
+  ctx.beginPath();
+  ctx.moveTo(0,-105+i*24);
+  ctx.lineTo(-55,0+i*10);
+  ctx.lineTo(55,0+i*10);
+  ctx.closePath();
+  ctx.fillStyle=['#153c29','#17452e','#1c5334','#143a28'][i];
+  ctx.fill();
+  ctx.strokeStyle='#5ca66b22';ctx.lineWidth=2;ctx.stroke();
+ }
+ ctx.restore();
+}
+function glow(x,y,r,color,alpha=1){
+ let g=ctx.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,color.replace('ALPHA',String(alpha*.28)));
+ g.addColorStop(.35,color.replace('ALPHA',String(alpha*.10)));
+ g.addColorStop(1,color.replace('ALPHA','0'));
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+}
+function drawSignal(t){
+ if(!target)return;
+ let pulse=1+Math.sin(worldTime*4)*.13;
+ glow(target.x,target.y,100,'rgba(75,255,180,ALPHA)',1);
+ ctx.save();ctx.translate(target.x,target.y);
+ ctx.rotate(worldTime);
+ ctx.strokeStyle='#9effca';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(0,0,24*pulse,0,Math.PI*1.5);ctx.stroke();
+ ctx.rotate(-worldTime*2);
+ ctx.beginPath();ctx.arc(0,0,33,0,Math.PI*1.5);ctx.stroke();
+ ctx.fillStyle='#b9ffdb';ctx.shadowBlur=25;ctx.shadowColor='#49ffac';
+ ctx.beginPath();ctx.arc(0,0,9*pulse,0,7);ctx.fill();
+ ctx.restore();
+}
+function drawBeacon(){
+ if(signals<levels[level-1].count)return;
+ glow(beacon.x,beacon.y,170,'rgba(100,200,255,ALPHA)',1);
+ ctx.save();ctx.translate(beacon.x,beacon.y);
+ ctx.strokeStyle='#a2e7ff';ctx.lineWidth=3;
+ ctx.shadowBlur=20;ctx.shadowColor='#68d9ff';
+ ctx.beginPath();ctx.arc(0,0,42+Math.sin(worldTime*3)*5,0,7);ctx.stroke();
+ ctx.fillStyle='#80ddff';
+ ctx.beginPath();ctx.arc(0,0,14,0,7);ctx.fill();
+ ctx.restore();
+}
+function drawSwitch(s){
+ glow(s.x,s.y,70,'rgba(255,219,116,ALPHA)',s.on?1:.6);
+ ctx.save();ctx.translate(s.x,s.y);
+ ctx.fillStyle=s.on?'#c6ff9e':'#896e3b';
+ ctx.fillRect(-12,-12,24,24);
+ ctx.strokeStyle=s.on?'#d8ffac':'#ffe19b';ctx.lineWidth=3;
+ ctx.strokeRect(-12,-12,24,24);
+ ctx.fillStyle=s.on?'#d6ffb1':'#ffe19b';
+ ctx.beginPath();ctx.arc(0,0,5+Math.sin(worldTime*5)*2,0,7);ctx.fill();
+ ctx.restore();
+}
+function drawPlayer(){
+ let p=player;
+ glow(p.x,p.y,65,'rgba(120,255,185,ALPHA)',.9);
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle='#071a12';
+ ctx.beginPath();ctx.ellipse(0,13,12,6,0,0,7);ctx.fill();
+ // Backpack
+ ctx.fillStyle='#b17b45';ctx.fillRect(-13,-5,8,17);
+ // Body
+ ctx.fillStyle='#64a977';
+ ctx.beginPath();ctx.roundRect(-10,-9,20,26,7);ctx.fill();
+ // Head
+ ctx.fillStyle='#f0c69b';ctx.beginPath();ctx.arc(0,-14,10,0,7);ctx.fill();
+ // Hair
+ ctx.fillStyle='#29392c';ctx.beginPath();ctx.arc(0,-18,10,Math.PI,Math.PI*2);ctx.fill();
+ // Direction indicator
+ ctx.fillStyle='#c5ffe0';ctx.beginPath();
+ ctx.arc(Math.cos(p.dir)*15,Math.sin(p.dir)*15-14,2.5,0,7);ctx.fill();
+ ctx.restore();
+}
+function render(){
+ background();
+ trees.forEach(drawTree);
+ // Atmospheric fog
+ for(let i=0;i<4;i++){
+  let x=(worldTime*8+i*340)%1500-150;
+  ctx.fillStyle='#a1d8a508';
+  ctx.beginPath();ctx.ellipse(x,180+i*120,230,60,0,0,7);ctx.fill();
+ }
+ fireflies.forEach(f=>{
+  let a=.3+Math.sin(f.phase)*.4;
+  ctx.fillStyle=`rgba(178,255,175,${a})`;
+  ctx.shadowBlur=12;ctx.shadowColor='#8affb1';
+  ctx.beginPath();ctx.arc(f.x,f.y,f.size,0,7);ctx.fill();
+  ctx.shadowBlur=0;
+ });
+ switches.forEach(drawSwitch);
+ drawSignal();drawBeacon();
+ particles.forEach(p=>{
+  ctx.globalAlpha=clamp(p.life/p.max,0,1);
+  ctx.fillStyle=p.color;ctx.shadowBlur=12;ctx.shadowColor=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();
+ });
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ drawPlayer();
+ // Vignette
+ let v=ctx.createRadialGradient(W/2,H/2,200,W/2,H/2,750);
+ v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(0,0,0,.5)');
+ ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+ // Signal direction indicator
+ if(target){
+  let d=distance(player,target);
+  if(d>200){
+   let a=Math.atan2(target.y-player.y,target.x-player.x);
+   let x=player.x+Math.cos(a)*55,y=player.y+Math.sin(a)*55;
+   ctx.fillStyle='#a7ffd0';ctx.globalAlpha=.7;
+   ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+   ctx.globalAlpha=1;
+  }
+ }
+}
+function loop(t){
+ let dt=Math.min((t-last)/1000||0,.04);last=t;
+ update(dt);render();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
