@@ -13,3 +13,9 @@ These entries track real development tasks. A checkpoint is not a claim that the
 - Task: Test keyboard movement, diagonal movement speed, and screen-boundary handling in `index.html`.
 - Status: Pending manual gameplay test.
 - Note: Record any bugs found before marking this task complete.
+
+### Checkpoint 03 — Review mobile controls
+
+- Scheduled at: 2026-12-05 08:59 UTC
+- Next task: Test pointer down/up/cancel handling on the on-screen directional pad.
+- Status: Not verified by this automation; complete and update this task manually.
