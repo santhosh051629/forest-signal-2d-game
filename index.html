@@ -268,7 +268,20 @@ function updateHUD(){
  else{$('hint').textContent='WASD / ARROW KEYS · FOLLOW THE LIGHT';}
  $('bestScore').textContent=String(bestScore).padStart(4,'0');
 }
+function pauseGame(){
+ if(state!=='playing')return;
+ state='paused';keys={};$('overlay').style.display='flex';
+ $('modal').innerHTML='<div class="small">FOREST SIGNAL</div><h2>GAME PAUSED</h2><p>Your timer and energy are paused. Resume when ready.</p><button class="btn" id="resume">RESUME ADVENTURE</button>';
+ $('resume').onclick=resumeGame;$('pauseBtn').textContent='RESUME';
+}
+function resumeGame(){
+ if(state!=='paused')return;
+ state='playing';$('overlay').style.display='none';$('pauseBtn').textContent='PAUSE';last=performance.now();
+}
+$('pauseBtn').onclick=()=>state==='paused'?resumeGame():pauseGame();
 function finish(win){
+ if(score>bestScore){bestScore=score;try{localStorage.setItem('forestSignalBestScore',String(bestScore))}catch(error){/* Browser storage can be disabled. */}}
+ updateHUD();
  state=win?'won':'lost';
  $('overlay').style.display='flex';
  $('modal').innerHTML=win?
@@ -367,14 +380,15 @@ window.addEventListener('keydown',e=>{
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
  keys[e.key]=true;
  if(e.key===' '){interact()}
+ if(e.key.toLowerCase()==='p'||e.key==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame()}
 });
 window.addEventListener('keyup',e=>keys[e.key]=false);
 window.addEventListener('blur',()=>{keys={}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};if(state==='playing')pauseGame()}});
 document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key;
- b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
- ['pointerup','pointerleave','pointercancel'].forEach(ev=>
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>
  b.addEventListener(ev,()=>keys[k]=false));
 });
 $('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
