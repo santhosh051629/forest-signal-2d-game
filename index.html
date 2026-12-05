@@ -320,7 +320,10 @@ function update(dt){
    }
   });
  }
- if(signals>=levels[level-1].count&&distance(player,beacon)<55){
+ if(level===2&&signals>=levels[level-1].count&&switches.some(s=>!s.on)){
+  $('message').textContent='SIGNALS FOUND · ACTIVATE ALL FOREST SWITCHES';
+ }
+ if(signals>=levels[level-1].count&&(level===1||switches.every(s=>s.on))&&distance(player,beacon)<55){
   score+=Math.max(0,Math.ceil((levels[level-1].time-elapsed)*5));
   finish(true);return;
  }
@@ -348,7 +351,7 @@ function interact(){
   energy=Math.min(100,energy+20);
   burst(s.x,s.y,'#ffe99a',30);
   showToast('FOREST SWITCH ACTIVATED +100');
-  $('message').textContent='FOLLOW THE SIGNAL';
+  $('message').textContent=switches.every(s=>s.on)?'ALL SWITCHES ACTIVE · REACH THE BEACON':'FOLLOW THE SIGNAL';
  }
 }
 window.addEventListener('keydown',e=>{
