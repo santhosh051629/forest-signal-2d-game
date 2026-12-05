@@ -297,12 +297,12 @@ function update(dt){
  if(level===2){
   energy-=dt*1.7;
   switches.forEach(s=>{
-   if(s.on&&distance(player,s)<75)energy=Math.min(100,energy+dt*9);
+   if(s.on&&distance(player,s)<75)energy=Math.min(levels[level-1].energy,energy+dt*9);
   });
  }else{
   energy-=dt*.32;
  }
- energy=clamp(energy,0,100);
+ energy=clamp(energy,0,levels[level-1].energy);
 
  if(target){
   target.phase+=dt;
@@ -349,7 +349,7 @@ function interact(){
  let s=switches.find(s=>!s.on&&distance(player,s)<45);
  if(s){
   s.on=true;score+=100;
-  energy=Math.min(100,energy+20);
+  energy=Math.min(levels[level-1].energy,energy+20);
   burst(s.x,s.y,'#ffe99a',30);
   showToast('FOREST SWITCH ACTIVATED +100');
   $('message').textContent=switches.every(s=>s.on)?'ALL SWITCHES ACTIVE · REACH THE BEACON':'FOLLOW THE SIGNAL';
