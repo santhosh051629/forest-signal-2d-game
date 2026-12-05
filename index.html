@@ -256,7 +256,8 @@ function updateHUD(){
  $('signals').textContent=signals+'/'+levels[level-1].count;
  $('energyText').textContent=Math.ceil(energy)+'%';
  $('energyBar').style.width=energy+'%';
- $('time').textContent='00:'+String(Math.max(0,Math.ceil(levels[level-1].time-elapsed))).padStart(2,'0');
+ const remaining=Math.max(0,Math.ceil(levels[level-1].time-elapsed));
+ $('time').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
  $('score').textContent=String(score).padStart(4,'0');
 }
 function finish(win){
