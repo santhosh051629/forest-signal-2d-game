@@ -241,8 +241,8 @@ function spawnTarget(){
  }while(distance({x,y},player)<230);
  target={x,y,phase:0};
 }
-function resetGame(l){
- level=l;signals=0;score=0;energy=levels[l-1].energy;
+function resetGame(l,preserveScore=false){
+ level=l;signals=0;if(!preserveScore)score=0;energy=levels[l-1].energy;
  elapsed=0;player={x:130,y:360,r:15,speed:230,dir:0};
  beacon={x:1070,y:360};
  makeWorld();spawnTarget();
@@ -272,7 +272,7 @@ function finish(win){
  `<div class="small">SIGNAL LOST</div><h2>THE FOREST IS SILENT</h2>
  <p>Your energy or time ran out. The mysterious signal is waiting for you.</p>
  <button class="btn" id="again">TRY AGAIN</button>`;
- $('again').onclick=()=>resetGame(win&&level===1?2:level);
+ $('again').onclick=()=>resetGame(win&&level===1?2:level,win&&level===1);
 }
 $('start').onclick=()=>resetGame(1);
 
