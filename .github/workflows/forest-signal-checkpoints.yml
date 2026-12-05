@@ -2,7 +2,9 @@ name: Forest Signal 15-minute project checkpoints
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Offset from the busiest minute marks to reduce GitHub schedule delays.
+    # Runs every 15 minutes (UTC): :07, :22, :37, :52.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
