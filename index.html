@@ -182,7 +182,7 @@ let state='menu',level=1,score=0,energy=100;
 let elapsed=0,last=0,signals=0;
 let player={x:130,y:360,r:15,speed:230,dir:0};
 let keys={};
-let particles=[],trees=[],fireflies=[],switches=[];
+let particles=[],trees=[],fireflies=[],switches=[],groundDetails=[];
 let target=null,beacon=null;
 let shake=0,toastTimer=0;
 let worldTime=0;
@@ -215,7 +215,8 @@ function showToast(s){
  toastTimer=2;
 }
 function makeWorld(){
- trees=[];fireflies=[];particles=[];switches=[];
+ trees=[];fireflies=[];particles=[];switches=[];groundDetails=[];
+ for(let i=0;i<100;i++)groundDetails.push({x:rand(0,W),y:rand(0,H),rx:rand(10,35),ry:rand(4,12)});
  for(let i=0;i<75;i++){
   let x=rand(0,W),y=rand(0,H);
   if(Math.hypot(x-130,y-360)<110)continue;
@@ -369,10 +370,9 @@ function background(){
  g.addColorStop(0,'#153d2b');g.addColorStop(.5,'#102c22');g.addColorStop(1,'#061b16');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  // Atmospheric ground texture
- for(let i=0;i<100;i++){
-  let x=(i*173)%W,y=(i*97)%H;
+ for(const patch of groundDetails){
   ctx.fillStyle='rgba(130,190,120,.035)';
-  ctx.beginPath();ctx.ellipse(x,y,rand(10,35),rand(4,12),0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(patch.x,patch.y,patch.rx,patch.ry,0,0,7);ctx.fill();
  }
  // Winding forest path
  ctx.beginPath();
